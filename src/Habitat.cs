@@ -8,10 +8,12 @@ internal sealed class Habitat : IDisposable {
     readonly uint shader;
     readonly int materialUniform,timeUniform;
     internal int Triangles { get {int n=0;foreach(Mesh m in meshes)n+=m.Triangles;return n;} }
-    internal static bool InPool(V3 p,double margin) {return p.X*p.X/(3.05*3.05*margin*margin)+p.Z*p.Z/(2.25*2.25*margin*margin)<1;}
+    internal const double PoolRadiusX=3.05,PoolRadiusZ=2.25;
+    internal const double RockCenterX=-.62,RockCenterZ=-.40,RockRadiusX=1.58,RockRadiusZ=1.18;
+    internal static bool InPool(V3 p,double margin) {return p.X*p.X/(PoolRadiusX*PoolRadiusX*margin*margin)+p.Z*p.Z/(PoolRadiusZ*PoolRadiusZ*margin*margin)<1;}
     internal static bool InPool(V3 p) {return InPool(p,1);}
     internal static double StoneHeight(double x,double z) {
-        double r=Math.Sqrt(Math.Pow((x+.62)/1.58,2)+Math.Pow((z+.40)/1.18,2));
+        double r=Math.Sqrt(Math.Pow((x-RockCenterX)/RockRadiusX,2)+Math.Pow((z-RockCenterZ)/RockRadiusZ,2));
         return -.03+.53*(1-Geo.Smooth(.50,1.03,r));
     }
     internal Habitat() {

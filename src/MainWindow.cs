@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace TurtleIsle {
 internal sealed class MainWindow : Form {
-    internal readonly SceneView Scene=new SceneView();
+    internal readonly SceneView Scene;
     internal readonly Settings Preferences=new Settings();
     readonly Panel header=new Panel(),footer=new Panel();
     readonly Label status=new Label(),hint=new Label(),performance=new Label();
@@ -20,8 +20,9 @@ internal sealed class MainWindow : Form {
     string lastStatus="";
     Point gardenLocation,desktopLocation;
     internal bool VerifyMode;
-    internal MainWindow() {
-        Text="龟屿 · 一方水石，一只小龟";FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
+    internal MainWindow(bool use3D) {
+        Scene=use3D?(SceneView)new OpenGlSceneView():new PondSceneView();
+        Text="龟仔 · 一方水石，一只小龟";FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
         BackColor=Color.FromArgb(242,241,231);AutoScaleMode=AutoScaleMode.None;KeyPreview=true;
         Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Controls.Add(Scene);Controls.Add(header);Controls.Add(footer);
@@ -62,9 +63,9 @@ internal sealed class MainWindow : Form {
         Scene.ContextRequested+=delegate(Point p) {ShowContext(Scene,p);};
     }
     void InitializeTray() {
-        tray.Text="龟屿 · 桌面草龟";tray.Icon=Icon;tray.Visible=true;
+        tray.Text="龟仔 · 桌面草龟";tray.Icon=Icon;tray.Visible=true;
         ContextMenuStrip strip=new ContextMenuStrip();
-        strip.Items.Add("显示龟屿",null,delegate {Show();WindowState=FormWindowState.Normal;Activate();});
+        strip.Items.Add("显示龟仔",null,delegate {Show();WindowState=FormWindowState.Normal;Activate();});
         strip.Items.Add("桌面 / 观景窗口",null,delegate {ToggleDesktop();Show();});
         strip.Items.Add("退出",null,delegate {Close();});tray.ContextMenuStrip=strip;
         tray.DoubleClick+=delegate {Show();WindowState=FormWindowState.Normal;Activate();};
@@ -108,9 +109,9 @@ internal sealed class MainWindow : Form {
         bool compact=Preferences.Compact;
         if(compact) {
             using(SolidBrush bg=new SolidBrush(Color.FromArgb(242,241,231)))e.Graphics.FillRectangle(bg,0,0,header.Width,34);
-            TextRenderer.DrawText(e.Graphics,"龟屿  ·  拖动这里移动",subFont,new Point(12,9),Color.FromArgb(56,82,61));return;
+            TextRenderer.DrawText(e.Graphics,"龟仔  ·  拖动这里移动",subFont,new Point(12,9),Color.FromArgb(56,82,61));return;
         }
-        TextRenderer.DrawText(e.Graphics,"龟屿",titleFont,new Point(36,23),Color.FromArgb(43,70,51));
+        TextRenderer.DrawText(e.Graphics,"龟仔",titleFont,new Point(36,14),Color.FromArgb(43,70,51));
         TextRenderer.DrawText(e.Graphics,"一方水石，一只小龟。",subFont,new Point(40,75),Color.FromArgb(121,130,110));
         TextRenderer.DrawText(e.Graphics,"慢一点，它就会靠近你",subFont,new Point(Width-235,80),Color.FromArgb(121,130,110));
         using(Pen line=new Pen(Color.FromArgb(216,220,203)))e.Graphics.DrawLine(line,40,109,Width-40,109);
@@ -128,7 +129,8 @@ internal sealed class MainWindow : Form {
     }
     void UpdateMetrics() {
         using(Process process=Process.GetCurrentProcess()) {
-            process.Refresh();performance.Text=Scene.Brain.TargetFps+" FPS   ·   内存 "+(process.PrivateMemorySize64/1048576.0).ToString("F0")+" MB   ·   中键拖动旋转，滚轮缩放";
+            process.Refresh();performance.Text=Scene.Brain.TargetFps+" FPS   ·   内存 "+(process.PrivateMemorySize64/1048576.0).ToString("F0")+" MB";
+            if(Scene is OpenGlSceneView)performance.Text+="   ·   中键拖动旋转，滚轮缩放";
         }
     }
     void RefreshLabels() {

@@ -80,6 +80,8 @@ internal static class Verification {
     }
     internal static void Attach(MainWindow window,string directory) {
         Directory.CreateDirectory(directory);
+        SceneView scene=window.Scene;
+        OpenGlSceneView glScene=scene as OpenGlSceneView;
         Timer probe=new Timer();probe.Interval=1000;int stage=0;
         Stopwatch watch=Stopwatch.StartNew();
         List<string> report=new List<string>();double baselinePrivate=0,baselineWorking=0;
@@ -94,26 +96,39 @@ internal static class Verification {
             try {
                 if(stage==2) {
                     CaptureWindow(window,Path.Combine(directory,"garden.png"));
-                    window.Scene.CapturePng(Path.Combine(directory,"scene.png"));
-                    CaptureDetail(window.Scene,Path.Combine(directory,"model-detail.png"));
-                    report.Add("renderer="+window.Scene.RendererName);
-                    report.Add("triangles="+(window.Scene.Turtle.Triangles+window.Scene.Habitat.Triangles));
+                    scene.CapturePng(Path.Combine(directory,"scene.png"));
+                    if(glScene==null)report.Add("renderer=GDI+ (2D)");
+                    else {
+                        CaptureDetail(glScene,Path.Combine(directory,"model-detail.png"));
+                        report.Add("renderer="+glScene.RendererName);
+                        report.Add("triangles="+(glScene.Turtle.Triangles+glScene.Habitat.Triangles));
+                        report.Add("gl_error="+GL.glGetError());
+                    }
                     Metrics(report,"initial",out baselinePrivate,out baselineWorking);
-                    report.Add("gl_error="+GL.glGetError());
                 }
                 if(stage==4) {
-                    window.Scene.Brain.Startle();window.Scene.Brain.Tick(.1);window.Scene.Render();
-                    window.Scene.CapturePng(Path.Combine(directory,"withdrawn.png"));
-                    window.Scene.Brain.Feed(new V3(1.8,0,.6));
+                    scene.Brain.Set(Mood.Hidden);scene.Brain.Tick(.1);scene.Render();
+                    scene.CapturePng(Path.Combine(directory,"withdrawn.png"));
+                    if(glScene==null) {
+                        CheckFeedingClicks(scene,report);
+                        scene.CapturePng(Path.Combine(directory,"fed.png"));
+                    } else scene.Brain.Feed(new V3(1.8,0,.6));
                 }
                 if(stage==7) {window.ToggleDesktop();window.Scene.Render();}
-                if(stage==9)CaptureWindow(window,Path.Combine(directory,"desktop.png"));
+                if(stage==9) {
+                    CaptureWindow(window,Path.Combine(directory,"desktop.png"));
+                    if(glScene==null) {
+                        CheckFeedingClicks(scene,report);
+                        scene.CapturePng(Path.Combine(directory,"desktop-scene.png"));
+                    }
+                }
                 if(stage==15) {
                     double a,b;Metrics(report,"after_interaction",out a,out b);
                     report.Add("private_delta_mb="+(a-baselinePrivate).ToString("F2"));
                     report.Add("working_delta_mb="+(b-baselineWorking).ToString("F2"));
                     report.Add("duration_seconds="+watch.Elapsed.TotalSeconds.ToString("F2"));
-                    report.Add("gl_error_final="+GL.glGetError());
+                    if(glScene!=null)report.Add("gl_error_final="+GL.glGetError());
+                    report.Add("PASS render sample completed");
                     File.WriteAllLines(Path.Combine(directory,"render-report.txt"),report);probe.Stop();probe.Dispose();window.Close();
                 }
             } catch(Exception e) {
@@ -122,6 +137,22 @@ internal static class Verification {
             }
         };
     }
+    static void CheckFeedingClicks(SceneView scene,List<string> report) {
+        int before=scene.Brain.Food.Count;
+        scene.Brain.Feeding=true;
+        ClickScene(scene,Point.Empty);
+        ClickScene(scene,scene.ToScreen(new V3(-.62,0,-.4)));
+        string mode=scene.Desktop?"desktop":"garden";
+        Check(scene.Brain.Food.Count==before,mode+" rejects clicks outside water and on the rock",report);
+        ClickScene(scene,scene.ToScreen(new V3(1.8,0,.6)));
+        Check(scene.Brain.Food.Count==before+1,mode+" water click places one pellet",report);
+        scene.Brain.Feeding=false;
+    }
+    static void ClickScene(SceneView scene,Point point) {
+        int position=(point.Y<<16)|(point.X&0xffff);
+        Native.SendMessage(scene.Handle,0x201,1,position);
+        Native.SendMessage(scene.Handle,0x202,0,position);
+    }
     static void Metrics(List<string> report,string name,out double privateMb,out double workingMb) {
         using(Process p=Process.GetCurrentProcess()) {
             p.Refresh();privateMb=p.PrivateMemorySize64/1048576.0;workingMb=p.WorkingSet64/1048576.0;
@@ -129,7 +160,7 @@ internal static class Verification {
             report.Add(name+"_cpu_seconds="+p.TotalProcessorTime.TotalSeconds.ToString("F3"));
         }
     }
-    static void CaptureDetail(SceneView scene,string file) {
+    static void CaptureDetail(OpenGlSceneView scene,string file) {
         double yaw=scene.Yaw,elevation=scene.Elevation,zoom=scene.Zoom,ground=scene.Brain.Ground,heading=scene.Brain.Heading;
         V3 position=scene.Brain.Position;
         scene.Yaw=.25;scene.Elevation=1.15;scene.Zoom=1.2;
