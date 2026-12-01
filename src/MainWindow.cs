@@ -23,7 +23,7 @@ internal sealed class MainWindow : Form {
     internal MainWindow() {
         Text="龟屿 · 一方水石，一只小龟";FormBorderStyle=FormBorderStyle.None;StartPosition=FormStartPosition.Manual;
         BackColor=Color.FromArgb(242,241,231);AutoScaleMode=AutoScaleMode.None;KeyPreview=true;
-        Icon=SystemIcons.Application;
+        Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Controls.Add(Scene);Controls.Add(header);Controls.Add(footer);
         header.Paint+=PaintHeader;header.MouseDown+=DragWindow;footer.MouseDown+=DragWindow;
         header.Controls.Add(close);header.Controls.Add(minimize);close.Click+=delegate{Close();};
@@ -47,8 +47,8 @@ internal sealed class MainWindow : Form {
         status.Font=new Font("Microsoft YaHei UI",12,FontStyle.Regular);status.ForeColor=Color.FromArgb(48,73,53);
         hint.Font=subFont;hint.ForeColor=Color.FromArgb(112,124,105);performance.Font=subFont;performance.ForeColor=Color.FromArgb(125,133,116);
         feed.Primary=true;
-        feed.Click+=delegate {Scene.Brain.Feeding=!Scene.Brain.Feeding;feed.Active=Scene.Brain.Feeding;feed.Text=Scene.Brain.Feeding?"结束投喂":"投喂";RefreshLabels();};
-        home.Click+=delegate {Scene.Brain.Set(Mood.Returning);Scene.Brain.PointerInside=false;};
+        feed.Click+=delegate {ToggleFeeding();};
+        home.Click+=delegate {RunInteraction(Mood.Basking);};
         pause.Click+=delegate {TogglePause();};mode.Click+=delegate {ToggleDesktop();};menu.Click+=delegate {ShowSettings();};
     }
     void InitializeEvents() {
@@ -62,7 +62,7 @@ internal sealed class MainWindow : Form {
         Scene.ContextRequested+=delegate(Point p) {ShowContext(Scene,p);};
     }
     void InitializeTray() {
-        tray.Text="龟屿 · 桌面草龟";tray.Icon=SystemIcons.Application;tray.Visible=true;
+        tray.Text="龟屿 · 桌面草龟";tray.Icon=Icon;tray.Visible=true;
         ContextMenuStrip strip=new ContextMenuStrip();
         strip.Items.Add("显示龟屿",null,delegate {Show();WindowState=FormWindowState.Normal;Activate();});
         strip.Items.Add("桌面 / 观景窗口",null,delegate {ToggleDesktop();Show();});
@@ -140,24 +140,44 @@ internal sealed class MainWindow : Form {
     void TogglePause() {Scene.Brain.Paused=!Scene.Brain.Paused;pause.Text=Scene.Brain.Paused?"继续":"暂停";RefreshLabels();}
     void DragWindow(object sender,MouseEventArgs e) {if(e.Button==MouseButtons.Left){Native.ReleaseCapture();Native.SendMessage(Handle,0xA1,2,0);}}
     void ShowSettings() {
-        ShowContext(menu,new Point(0,0));
+        ContextMenuStrip strip=new ContextMenuStrip();
+        AddSettings(strip.Items);strip.Closed+=delegate {strip.Dispose();};
+        strip.Show(menu,new Point(0,0));
+    }
+    void AddSettings(ToolStripItemCollection items) {
+        items.Add(Scene.Brain.Paused?"继续活动":"暂停活动",null,delegate {TogglePause();});
+        items.Add(Preferences.Compact?"打开观景窗口":"切换透明桌面",null,delegate {ToggleDesktop();});
+        items.Add(new ToolStripSeparator());
+        items.Add("大小：小",null,delegate {SetSize(340);});items.Add("大小：中",null,delegate {SetSize(460);});
+        items.Add("大小：大",null,delegate {SetSize(600);});items.Add("自定义大小…",null,delegate {AdjustSize();});
+        items.Add(new ToolStripSeparator());
+        ToolStripMenuItem low=new ToolStripMenuItem("省电模式（闲置 20 帧）");low.Checked=Preferences.LowPower;
+        low.Click+=delegate {Preferences.LowPower=!Preferences.LowPower;Scene.Brain.LowPower=Preferences.LowPower;};items.Add(low);
+        ToolStripMenuItem top=new ToolStripMenuItem("桌面模式置顶");top.Checked=Preferences.Topmost;
+        top.Click+=delegate {Preferences.Topmost=!Preferences.Topmost;TopMost=Preferences.Compact&&Preferences.Topmost;};items.Add(top);
+        items.Add("最小化",null,delegate {WindowState=FormWindowState.Minimized;});
     }
     void ShowContext(Control anchor,Point point) {
         ContextMenuStrip strip=new ContextMenuStrip();
-        strip.Items.Add(Scene.Brain.Feeding?"结束投喂":"投喂龟粮",null,delegate {feed.PerformClickCompat();});
-        strip.Items.Add(Scene.Brain.Paused?"继续活动":"暂停活动",null,delegate {TogglePause();});
-        strip.Items.Add(Preferences.Compact?"打开观景窗口":"切换透明桌面",null,delegate {ToggleDesktop();});
+        strip.Items.Add(Scene.Brain.Feeding?"结束投喂":"投喂龟粮",null,delegate {ToggleFeeding();});
+        strip.Items.Add("轻敲龟壳",null,delegate {RunInteraction(Mood.Hidden);});
+        strip.Items.Add("去石头晒背",null,delegate {RunInteraction(Mood.Basking);});
+        strip.Items.Add("下水闲逛",null,delegate {RunInteraction(Mood.Swimming);});
         strip.Items.Add(new ToolStripSeparator());
-        strip.Items.Add("大小：小",null,delegate {SetSize(340);});strip.Items.Add("大小：中",null,delegate {SetSize(460);});
-        strip.Items.Add("大小：大",null,delegate {SetSize(600);});strip.Items.Add("自定义大小…",null,delegate {AdjustSize();});
-        strip.Items.Add(new ToolStripSeparator());
-        ToolStripMenuItem low=new ToolStripMenuItem("省电模式（闲置 20 帧）");low.Checked=Preferences.LowPower;
-        low.Click+=delegate {Preferences.LowPower=!Preferences.LowPower;Scene.Brain.LowPower=Preferences.LowPower;};strip.Items.Add(low);
-        ToolStripMenuItem top=new ToolStripMenuItem("桌面模式置顶");top.Checked=Preferences.Topmost;
-        top.Click+=delegate {Preferences.Topmost=!Preferences.Topmost;TopMost=Preferences.Compact&&Preferences.Topmost;};strip.Items.Add(top);
-        strip.Items.Add("最小化",null,delegate {WindowState=FormWindowState.Minimized;});
-        strip.Items.Add("退出",null,delegate {Close();});strip.Closed+=delegate {strip.Dispose();};
-        strip.Show(anchor,point);
+        ToolStripMenuItem settings=new ToolStripMenuItem("设置");AddSettings(settings.DropDownItems);strip.Items.Add(settings);
+        strip.Items.Add("退出",null,delegate {Close();});
+        strip.Closed+=delegate {strip.Dispose();};strip.Show(anchor,point);
+    }
+    void ToggleFeeding() {
+        if(!Scene.Brain.Feeding)Scene.Brain.Paused=false;
+        Scene.Brain.Feeding=!Scene.Brain.Feeding;SyncInteractionControls();
+    }
+    void RunInteraction(Mood mood) {
+        Scene.Brain.RequestActivity(mood);SyncInteractionControls();
+    }
+    void SyncInteractionControls() {
+        feed.Active=Scene.Brain.Feeding;feed.Text=Scene.Brain.Feeding?"结束投喂":"投喂";
+        pause.Text=Scene.Brain.Paused?"继续":"暂停";RefreshLabels();
     }
     void SetSize(int width) {
         Preferences.DesktopWidth=width;

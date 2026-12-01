@@ -33,18 +33,20 @@ void main() {
     internal const string Fragment=@"#version 120
 uniform sampler2D uTexture;
 uniform float uWater;
+uniform float uInvertV;
 varying vec2 vUv;
 varying vec3 vNormal,vView;
 varying float vShell;
 void main() {
-    vec3 c=texture2D(uTexture,vUv).rgb;
-    c=pow(max(c,vec3(0.0)),vec3(.83))*1.12;
-    c*=mix(vec3(1.0),vec3(1.26,1.02,.88),vShell);
+    vec2 uv=vec2(vUv.x,uInvertV>.5?1.0-vUv.y:vUv.y);
+    vec3 c=texture2D(uTexture,uv).rgb;
+    c=pow(max(c,vec3(0.0)),vec3(.90))*1.12;
+    c*=mix(vec3(1.0),vec3(1.13,1.0,.91),vShell);
     vec3 n=normalize(vNormal),eye=normalize(-vView),light=normalize(vec3(-.5,.8,.5));
     float diffuse=max(0.0,dot(n,light));
     c*=.83+.26*diffuse;
     float spec=pow(max(0.0,dot(n,normalize(light+eye))),mix(22.0,48.0,uWater));
-    c+=spec*mix(.045,.12,uWater)*vShell;
+    c+=spec*mix(.005,.035,uWater)*vShell;
     gl_FragColor=vec4(c,1.0);
 }";
 }

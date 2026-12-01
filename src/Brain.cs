@@ -54,6 +54,10 @@ internal sealed class Brain {
         if(Paused||Time-scareAt<1.8)return;
         scareAt=Time;LastTouch=Time;Set(Mood.Hidden);wasNear=true;
     }
+    internal void RequestActivity(Mood mood) {
+        Paused=false;Feeding=false;PointerInside=false;LastTouch=Time;
+        if(mood==Mood.Hidden)Startle();else Set(mood==Mood.Basking?Mood.Returning:mood);
+    }
     internal bool Feed(V3 p) {
         if(Paused||Food.Count>=8||!Habitat.InPool(p))return false;
         if(Habitat.StoneHeight(p.X,p.Z)>.12)return false;
@@ -78,7 +82,7 @@ internal sealed class Brain {
         double distance=(Pointer-Position).Length;
         bool near=PointerInside&&distance<1.25&&!Feeding;
         if(near&&!wasNear&&Time-scareAt>3.8)Startle();
-        else if(near&&pointerSpeed>5&&Time-scareAt>3.8)Startle();
+        else if(near&&pointerSpeed>5&&Time-lastMove<.15&&Time-scareAt>3.8)Startle();
         wasNear=near;
         if(!near&&(Mode==Mood.Curious||Mode==Mood.Chasing))Set(Mood.Returning);
     }
@@ -92,7 +96,7 @@ internal sealed class Brain {
                 if(StateTime>1.0)Set(Mood.Chasing);break;
             case Mood.Chasing:
                 double d=(Pointer-Position).Length;
-                if(d<.82)Set(Mood.Biting);else Travel(Pointer,dt,.42);break;
+                if(d<.92&&Facing(Pointer))Set(Mood.Biting);else Travel(Pointer,dt,.36);break;
             case Mood.Biting:if(StateTime>.8)Set(near?Mood.Curious:Mood.Returning);break;
             case Mood.Eating:
                 if(StateTime>1.4)Set(Food.Count>0?Mood.Swimming:Mood.Returning);break;
@@ -109,7 +113,8 @@ internal sealed class Brain {
         if(Food.Count>0) {
             int nearest=0;double distance=100;
             for(int i=0;i<Food.Count;i++) {double d=(Food[i].Position-Position).Length;if(d<distance){distance=d;nearest=i;}}
-            if(Travel(Food[nearest].Position,dt,.60)||distance<.64) {
+            bool reached=Travel(Food[nearest].Position,dt,.48);
+            if((reached||distance<.90)&&Facing(Food[nearest].Position)) {
                 Splash(Food[nearest].Position);Food.RemoveAt(nearest);Meals++;Trust=Math.Min(.8,Trust+.04);Set(Mood.Eating);
             }
         } else {
@@ -117,6 +122,9 @@ internal sealed class Brain {
             if(StateTime>idleDuration)Set(Mood.Returning);
             else if(reached||StateTime>nextWander){destination=RandomWater();nextWander=StateTime+3+random.NextDouble()*6;}
         }
+    }
+    bool Facing(V3 target) {
+        return Math.Abs(Wrap(Math.Atan2(target.X-Position.X,target.Z-Position.Z)-Heading))<.43;
     }
     V3 RandomWater() {
         for(int i=0;i<64;i++) {

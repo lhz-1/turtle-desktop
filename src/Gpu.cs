@@ -21,6 +21,7 @@ internal static class Gpu {
     internal static CreateProgram NewProgram;
     internal static Source ShaderSource;
     internal static ObjectAction CompileShader,LinkProgram,UseProgram,DeleteShader,DeleteProgram;
+    internal static ObjectAction GenerateMipmap;
     internal static ObjectPair AttachShader,BindBuffer;
     internal static Query ShaderStatus,ProgramStatus;
     internal static Info ShaderLog,ProgramLog;
@@ -45,6 +46,8 @@ internal static class Gpu {
         Uniform=Load<Location>("glGetUniformLocation");Uniform1f=Load<FloatValue>("glUniform1f");Uniform1i=Load<IntValue>("glUniform1i");
         GenBuffers=Load<Generate>("glGenBuffers");DeleteBuffers=Load<Delete>("glDeleteBuffers");
         BindBuffer=Load<ObjectPair>("glBindBuffer");BufferData=Load<BufferUpload>("glBufferData");
+        IntPtr mip=GL.wglGetProcAddress("glGenerateMipmap");
+        if(mip!=IntPtr.Zero&&mip.ToInt64()>3)GenerateMipmap=Marshal.GetDelegateForFunctionPointer(mip,typeof(ObjectAction)) as ObjectAction;
     }
     internal static uint Program(string vertex,string fragment) {
         uint v=Shader(0x8B31,vertex),f=Shader(0x8B30,fragment),program=NewProgram();

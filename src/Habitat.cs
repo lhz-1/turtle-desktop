@@ -69,11 +69,18 @@ internal sealed class Habitat : IDisposable {
     }
     Mesh BuildPlants() {
         Mesh m=new Mesh();Random random=new Random(9);
-        for(int i=0;i<15;i++) {
-            double x=1.36+random.NextDouble()*.65,z=-1.26+random.NextDouble()*.35,h=.35+random.NextDouble()*.65;
-            V3 root=new V3(x,-.15,z),mid=root+new V3(-.05,h*.55,.025),tip=root+new V3(-.17,h,.06);
-            Geo.Tube(m,root,mid,.016,.012,new Tint(.29,.40,.20),6);Geo.Tube(m,mid,tip,.012,.002,new Tint(.40,.49,.24),6);
-            m.Flat(mid,mid+new V3(.09,.14,-.04),tip,new Tint(.36,.47,.22));
+        for(int i=0;i<9;i++) {
+            double x=1.50+random.NextDouble()*.32,z=-1.26+random.NextDouble()*.20,h=.48+random.NextDouble()*.60;
+            double lean=(random.NextDouble()-.5)*.50;
+            for(int j=0;j<8;j++) {
+                double a=j/8.0,b=(j+1)/8.0;
+                V3 p=new V3(x+lean*a*a,-.10+h*a,z+.06*a*a);
+                V3 q=new V3(x+lean*b*b,-.10+h*b,z+.06*b*b);
+                double wa=.027*Math.Sin(a*Math.PI),wb=.027*Math.Sin(b*Math.PI);
+                Tint color=Tint.Mix(new Tint(.22,.33,.16),new Tint(.42,.51,.25),a);
+                m.Flat(p+new V3(wa,0,0),p-new V3(wa,0,0),q-new V3(wb,0,0),color);
+                m.Flat(p+new V3(wa,0,0),q-new V3(wb,0,0),q+new V3(wb,0,0),color);
+            }
         }
         return m;
     }

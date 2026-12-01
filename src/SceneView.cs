@@ -11,6 +11,7 @@ internal sealed class SceneView : Control {
     internal ScanModel Turtle;
     internal readonly Brain Brain=new Brain();
     internal bool Desktop;
+    internal bool RenderHabitat=true;
     internal double Yaw=.32,Elevation=.79,Zoom=2.42;
     internal string RendererName="";
     internal event Action StateChanged;
@@ -58,8 +59,9 @@ internal sealed class SceneView : Control {
         GL.glClear(GL.COLOR|GL.DEPTH);SetCamera();
         GL.glLightfv(GL.LIGHT0,GL.POSITION,new float[]{-3,7,5,0});
         GL.glLightfv(GL.LIGHT1,GL.POSITION,new float[]{4,3,-5,0});
-        DrawShadow();Habitat.DrawSolid();DrawTurtleShadow();Turtle.Draw(Brain,Brain.Time);
-        Habitat.DrawWater(Brain,Brain.Time);
+        if(RenderHabitat){DrawShadow();Habitat.DrawSolid();DrawTurtleShadow();}
+        Turtle.Draw(Brain,Brain.Time);
+        if(RenderHabitat)Habitat.DrawWater(Brain,Brain.Time);
         Native.SwapBuffers(dc);
     }
     void SetCamera() {
@@ -136,7 +138,8 @@ internal sealed class SceneView : Control {
     }
     protected override void OnHandleDestroyed(EventArgs e) {
         if(context!=IntPtr.Zero) {
-            GL.wglMakeCurrent(dc,context);Turtle.Dispose();Habitat.Dispose();
+            GL.wglMakeCurrent(dc,context);
+            if(Turtle!=null)Turtle.Dispose();if(Habitat!=null)Habitat.Dispose();
             GL.wglMakeCurrent(IntPtr.Zero,IntPtr.Zero);GL.wglDeleteContext(context);
             Native.ReleaseDC(Handle,dc);context=IntPtr.Zero;
         }

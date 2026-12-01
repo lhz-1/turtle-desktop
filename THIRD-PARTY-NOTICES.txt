@@ -1,0 +1,24 @@
+龟屿第三方素材说明
+
+物种：中华草龟 / Reeves' pond turtle / Mauremys reevesii
+扫描作者：ffish.asia / floraZia.com（ffishAsia-and-floraZia）
+素材标题：CC0 クサガメ 🐢 Reeve's Pond Turtle, M. reevesii
+授权：CC0 1.0 公共领域贡献
+原始模型页面：https://sketchfab.com/3d-models/638f29eae79d40ddb0adaf6ebb8375cc
+公开下载来源：https://doc.ayootech.com/galeri
+下载文件：https://doc.ayootech.com/galeri/model/638f29eae79d40ddb0adaf6ebb8375cc.glb
+授权条款：https://creativecommons.org/publicdomain/zero/1.0/
+
+运行资源由上述公开扫描数据精简、重定向、重采样生成。
+本项目实现了独立的动作、交互、场景和程序代码。
+该扫描用于补充同类草龟的解剖细节，不代表对用户个体的精确扫描复原。
+
+开发时的照片与物种资料参考（原图不打包到运行程序）：
+https://wetlandpark.gov.hk/sc/biodiversity/beauty-of-wetlands/wildlife/mauremys-reevesii
+https://www.biosch.hku.hk/ecology/hkreptiles/turtle/Mauremys_reevesii.html
+
+网格精简工具（仅开发时使用，不在 exe 中）：meshoptimizer
+作者：Arseny Kapoulkine；许可：MIT
+https://github.com/zeux/meshoptimizer
+
+用户提供的照片和视频仅用于用户授权的本项目开发参考。

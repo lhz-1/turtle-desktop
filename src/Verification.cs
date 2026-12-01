@@ -15,7 +15,7 @@ internal static class Verification {
     internal static void RunLogic(string file) {
         List<string> results=new List<string>();
         try {
-            TestRandom(results);TestInteractions(results);TestTurnTiming(results);TestBounds(results);
+            TestRandom(results);TestInteractions(results);TestRequestedActivities(results);TestTurnTiming(results);TestBounds(results);
             results.Add("PASS all logic checks");
         } catch(Exception e){results.Add("FAIL "+e.Message);}
         File.WriteAllLines(file,results);
@@ -37,6 +37,10 @@ internal static class Verification {
         Check(b.Mode==Mood.Chasing||b.Mode==Mood.Biting||b.Mode==Mood.Curious,"quiet hover restores curiosity",results);
         Check(b.Extension>.8,"neck extends again after quiet hover",results);
         Check(b.Trust>.1,"quiet interaction increases familiarity",results);
+        Brain fast=new Brain(1);fast.Position=new V3(-.57,0,-.36);fast.Set(Mood.Basking);
+        fast.PointerAt(fast.Position+new V3(0,0,.65),true,10);
+        for(int i=0;i<80;i++)fast.Tick(.1);
+        Check(fast.Mode!=Mood.Hidden,"old mouse speed cannot repeatedly startle a stationary hover",results);
         double old=b.Time;b.Paused=true;b.Tick(.1);Check(b.Time==old,"pause freezes simulation",results);b.Paused=false;
         b.PointerAt(b.Pointer,false,0);b.Set(Mood.Basking);Check(b.TargetFps==20,"idle frame rate is bounded",results);
         b.Set(Mood.Swimming);Check(b.TargetFps==30,"movement uses 30 fps",results);
@@ -65,6 +69,15 @@ internal static class Verification {
         for(int i=0;i<35;i++)b.Tick(.05);
         Check(Math.Abs(b.Heading-heading)>.05,"body turns after leg push",results);
     }
+    static void TestRequestedActivities(List<string> results) {
+        Brain b=new Brain(2);b.Position=new V3(1.8,0,.6);b.Paused=true;b.Feeding=true;b.PointerInside=true;
+        V3 position=b.Position;b.RequestActivity(Mood.Basking);
+        Check(!b.Paused&&!b.Feeding&&!b.PointerInside,"interaction resumes activity and releases feeding mode",results);
+        Check(b.Mode==Mood.Returning&&(b.Position-position).Length<.0001,"basking command walks home without teleporting",results);
+        b.RequestActivity(Mood.Swimming);Check(b.Mode==Mood.Swimming,"swimming command starts water activity",results);
+        b.RequestActivity(Mood.Hidden);b.Tick(.05);
+        Check(b.Mode==Mood.Hidden&&b.Extension<.1,"shell tap interaction withdraws the head",results);
+    }
     internal static void Attach(MainWindow window,string directory) {
         Directory.CreateDirectory(directory);
         Timer probe=new Timer();probe.Interval=1000;int stage=0;
@@ -82,6 +95,7 @@ internal static class Verification {
                 if(stage==2) {
                     CaptureWindow(window,Path.Combine(directory,"garden.png"));
                     window.Scene.CapturePng(Path.Combine(directory,"scene.png"));
+                    CaptureDetail(window.Scene,Path.Combine(directory,"model-detail.png"));
                     report.Add("renderer="+window.Scene.RendererName);
                     report.Add("triangles="+(window.Scene.Turtle.Triangles+window.Scene.Habitat.Triangles));
                     Metrics(report,"initial",out baselinePrivate,out baselineWorking);
@@ -114,6 +128,17 @@ internal static class Verification {
             report.Add(name+"_private_mb="+privateMb.ToString("F2"));report.Add(name+"_working_mb="+workingMb.ToString("F2"));
             report.Add(name+"_cpu_seconds="+p.TotalProcessorTime.TotalSeconds.ToString("F3"));
         }
+    }
+    static void CaptureDetail(SceneView scene,string file) {
+        double yaw=scene.Yaw,elevation=scene.Elevation,zoom=scene.Zoom,ground=scene.Brain.Ground,heading=scene.Brain.Heading;
+        V3 position=scene.Brain.Position;
+        scene.Yaw=.25;scene.Elevation=1.15;scene.Zoom=1.2;
+        scene.Brain.Position=new V3(0,0,0);scene.Brain.Ground=.13;scene.Brain.Heading=-.35;scene.RenderHabitat=false;
+        scene.CapturePng(file);
+        scene.Turtle.InvertV=true;scene.CapturePng(file.Replace(".png","-inverted.png"));scene.Turtle.InvertV=false;
+        scene.RenderHabitat=true;
+        scene.Yaw=yaw;scene.Elevation=elevation;scene.Zoom=zoom;
+        scene.Brain.Position=position;scene.Brain.Ground=ground;scene.Brain.Heading=heading;scene.Render();
     }
     static void CaptureWindow(MainWindow window,string file) {
         using(Bitmap bitmap=new Bitmap(window.Width,window.Height)) {
