@@ -1,0 +1,11 @@
+/build/
+/bin/
+/obj/
+/data/
+.vs/
+*.user
+*.suo
+*.log
+.env
+.env.*
+!.env.example
